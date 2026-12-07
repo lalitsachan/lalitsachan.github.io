@@ -47,7 +47,7 @@ $$\text{x_sin} = sin(\frac{2*\pi*x}{max(x)})$$
 
 There is still a slight issue, simple plot of transformed values will clarify .
 
-![month_sin](/images/months_sin.png)
+![Sine of the month: February and April get the same value](/images/months_sin.svg)
 
 You can see that, now values start to turn up cyclically to have difference among them reducing as months near to end of year. The issue that I was talking about this approach , will become apparent if you look at values of month `2` and `4` . They have same values . The way to counter this is to use two cyclical functions ; both `sin ` and `cos`. Any cyclic numeric column will be encoded as two columns, sin and cos transformations like this :
 
@@ -56,7 +56,7 @@ $$\text{x_sin} = sin(\frac{2*\pi*x}{max(x)}) \\
 
 They look truly cyclic now. All the values in 2 dimensions are different and retain distances among them as per their cyclic nature.  : 
 
-![month_sin](/images/sin_cos_together.png)
+![With sine and cosine together the twelve months sit around a circle](/images/sin_cos_together.svg)
 
 Here is a quick function for the same :
 
@@ -165,7 +165,13 @@ low_dim=pd.DataFrame(embedder.predict(dummy_data),columns=['emb1','emb2','emb3']
 low_dim.head()
 ```
 
-<img src="/images/image-20190603152419221.png" style="height:200px" />
+|      |     emb1 |     emb2 |      emb3 |
+| ---: | -------: | -------: | --------: |
+|    0 | 1.809916 | 1.757222 | -1.958407 |
+|    1 | 2.239269 | 1.745915 | -1.921851 |
+|    2 | 2.072185 | 1.773878 | -1.844656 |
+|    3 | 2.116249 | 1.763466 | -1.842757 |
+|    4 | 1.801732 | 1.736433 | -2.086976 |
 
 We can use the same trained embedder for test/val data as well.
 
@@ -206,7 +212,22 @@ imp_data=pd.DataFrame({'imp':rf.feature_importances_,'cols':X.columns})
 imp_data.sort_values('imp',ascending=False)
 ```
 
-<img src="/images/image-20190603161617622.png" style="height:500px" />
+|      |      imp |        cols |
+| ---: | -------: | ----------: |
+|    5 | 0.432441 |          RM |
+|   12 | 0.367678 |       LSTAT |
+|    7 | 0.069231 |         DIS |
+|    0 | 0.038233 |        CRIM |
+|    4 | 0.023595 |         NOX |
+|   10 | 0.015427 |     PTRATIO |
+|    9 | 0.013146 |         TAX |
+|    6 | 0.011082 |         AGE |
+|   11 | 0.010538 |           B |
+|   13 | 0.007197 | white_noise |
+|    2 | 0.006262 |       INDUS |
+|    8 | 0.003380 |         RAD |
+|    1 | 0.000944 |          ZN |
+|    3 | 0.000846 |        CHAS |
 
 We can safely say that , we can drop columns `INDUS`, `RAD`, `ZN`, `CHAS` in context of predicting the target for this problem . 
 

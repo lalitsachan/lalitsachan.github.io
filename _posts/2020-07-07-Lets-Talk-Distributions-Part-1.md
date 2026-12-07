@@ -127,7 +127,7 @@ For continuous distributions ; if the pdf is given as $f(x)$ then
 
 #### What does it look like 
 
-![](/images/uniform_dis.png)
+![Each face of a fair die has probability 1/6](/images/uniform_dis.svg)
 
 ## Bernoulli's Distribution [Discrete]
 
@@ -170,7 +170,10 @@ $$
 
 #### What does it look like
 
-![Bernoulli](/images/Bernoulli.png)
+Move the slider to change $p$.
+
+<div class="distplot" data-dist="bernoulli" data-p="0.8"></div>
+
 
 Life is nothing but a sequence of countless Bernoulli Trials .
 
@@ -250,7 +253,10 @@ $$
 
 #### What does it look like 
 
-![binom](/images/binom.png)
+Change $n$ and $p$ and watch the distribution move. Its centre sits at $np$ and it is widest at $p=0.5$, where $npq$ is largest. Hover over a bar to read its probability.
+
+<div class="distplot" data-dist="binom" data-n="100" data-p="0.1" data-xmax="100"></div>
+
 
 #### CDF [cumulative density function]
 
@@ -261,22 +267,19 @@ Many at times , probability of an instance is not very useful. And it's better t
 
 #### An Example 
 
-for a large clinical trial where there were 1000 patients and probability of success was 20% . answer following questions [I have added R codes, wherever needed]
+for a large clinical trial where there were 1000 patients and probability of success was 20% . answer the following questions.
 
 * whats the expected number of cured patients = np = 1000*0.2=200
 * whats the expected standard deviation across multiple such clinical trials $= \sqrt{npq}=\sqrt{1000X0.2X0.8} =12.6$
 
-```R
-# whats the probability that 200 of the patients will be cured
-dbinom(200,1000,0.2)
+* whats the probability that exactly 200 patients will be cured $= {}^{1000}C_{200}\,(0.2)^{200}(0.8)^{800} \approx 0.0315$
+* whats the probability that up to 200 patients will be cured; this is the CDF at 200 $= \sum\limits_{x=0}^{200}{}^{1000}C_{x}\,(0.2)^{x}(0.8)^{1000-x} \approx 0.519$
+* whats the probability that the number of patients cured will be between 190 and 210 $= P(X\le210)-P(X\le189) \approx 0.594$
 
-# whats the probability that upto 200 patients will be cured [use functions for cdf]
-pbinom(200,1000,0.2)
+Nobody adds up two hundred terms like these by hand. The plot below does the sums for you: type the interval into the boxes (set both to 200 for the first question, or 0 and 200 for the second) and read off the probability.
 
-# whats the probability that number of patients cured 
-# will be between 190 and 210 [use function for cdf]
-pbinom(210,1000,0.2)-pbinom(190,1000,0.2)
-```
+<div class="distplot" data-dist="binom" data-n="1000" data-p="0.2" data-n-max="1000" data-xmin="140" data-xmax="260" data-from="190" data-to="210"></div>
+
 
 I did not explicitly mention, but I hope you realised that Binomial Distribution is collection of Bernoulli trials . Where each individual outcome is from Bernoulli distribution. Binomial Distribution's outcome is nothing but sum of the outcomes of those Bernoulli trials. 
 
@@ -377,7 +380,10 @@ $$
 
 #### What does it look like
 
-![Poisson](/images/Poisson.png)
+Slide $\lambda$ up from 5 towards 100.
+
+<div class="distplot" data-dist="poisson" data-lambda="5" data-lambda-max="150"></div>
+
 
 Notice, since variance is $\lambda$ , for higher values of $\lambda$ ; the distribution is becoming more spread out.
 
@@ -386,11 +392,16 @@ Notice, since variance is $\lambda$ , for higher values of $\lambda$ ; the distr
 A McDonald's on an highway receives 20 orders per hour . If that exceeds 25, they'd need to hire another person. Whats the probability that they'd need to do so.
 
 * the cdf with x=25 here will give us probability of number of orders being ***upto*** 25 
-* we need probability of $x\ge25$
+* we need the probability of more than 25 orders, $P(X>25)$, which is one minus that cdf
 
-```R
-1-ppois(25,20)
-```
+$$
+P(X>25)=1-\sum\limits_{x=0}^{25}\frac{20^x e^{-20}}{x!}\approx 0.112
+$$
+
+So roughly one hour in nine will need the extra hand. Check it below, or try other order rates.
+
+<div class="distplot" data-dist="poisson" data-lambda="20" data-from="26" data-to="80"></div>
+
 
 ## Exponential Distribution [Continuous]
 
@@ -473,7 +484,7 @@ $$
 
 Easiest and very intuitive way to understand, that expression $te^{-\lambda t}$ goes to 0 as $t \to \infty$;  is to look at its plot 
 
-![xexp](/images/xexp.jpg)
+![t times e to the minus t rises, peaks at t=1 and falls back to 0](/images/xexp.svg)
 
 so ,
 
@@ -513,7 +524,7 @@ $$
 
 Graph for $t^2e^{-\lambda t}$ looks like this 
 
-![x2exp](/images/x2exp.jpg)
+![t squared times e to the minus t peaks at t=2 and falls back to 0](/images/x2exp.svg)
 
 Clearly the first term in the expression above is going to be simply 0 again.
 
@@ -534,11 +545,17 @@ $$
 
 #### What does it look like
 
-![](/images/exp.png)
+The larger the rate $\lambda$, the shorter the typical wait and the faster the curve dies away.
+
+<div class="distplot" data-dist="exp" data-lambda="0.5"></div>
+
 
 #### An example
 
-Chef takes 5 minutes to make a burger . Whats the probability that chef will take 3 to 4 minutes to cook the next burger . You have all the tools at your disposal . Do it yourself .
+Chef takes 5 minutes to make a burger . Whats the probability that chef will take 3 to 4 minutes to cook the next burger . You have all the tools at your disposal . Do it yourself first [hint: the mean wait is $\frac{1}{\lambda}$], then check your answer here: set $\lambda$ to the chef's rate first.
+
+<div class="distplot" data-dist="exp" data-lambda="1" data-from="3" data-to="4"></div>
+
 
 ### What Next?
 

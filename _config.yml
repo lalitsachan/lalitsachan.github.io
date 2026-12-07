@@ -29,3 +29,5 @@ paginate_path: "page:num"
 
 gravatar_md5: 7448a28762ce67da3155fb519ac6760f
 
+
+exclude: [figures]

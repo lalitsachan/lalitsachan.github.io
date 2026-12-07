@@ -1,0 +1,21 @@
+% Shared look for every blog figure.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,patterns,positioning,calc,backgrounds}
+\usepgfplotslibrary{fillbetween,groupplots}
+\definecolor{ink}{HTML}{313131}
+\definecolor{cA}{HTML}{2A7AB0}   % blue
+\definecolor{cB}{HTML}{D1495B}   % red
+\definecolor{cC}{HTML}{2E9E6E}   % green
+\definecolor{cD}{HTML}{E58E2E}   % orange
+\definecolor{grid}{HTML}{E4E4E4}
+\pgfplotsset{
+  blog/.style={
+    axis lines*=left, tick align=outside, tick style={ink!60},
+    axis line style={ink!60}, every tick label/.append style={font=\small, ink},
+    label style={font=\small, ink}, title style={font=\small, ink},
+    grid=major, major grid style={grid}, 
+    scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  },
+  pmf/.style={ycomb, line width=1.6pt, #1, mark=none},
+}

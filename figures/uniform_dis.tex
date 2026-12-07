@@ -1,0 +1,12 @@
+\documentclass[tikz,border=4pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[blog, width=7.5cm, height=6cm, ybar, bar width=0.6, xmin=0.3, xmax=6.7, ymin=0, ymax=0.22, clip=false,
+  xtick={1,...,6}, ytick={0,0.05,0.1,0.15,0.2},
+  xlabel={face of the die, $x$}, ylabel={$P(X=x)$}]
+  \addplot[fill=cC!75, draw=cC!70!black] coordinates {(1,1/6)(2,1/6)(3,1/6)(4,1/6)(5,1/6)(6,1/6)};
+  \node[font=\small, text=cC!60!black, anchor=south] at (axis cs:3.5,0.1667) {$1/6$ each};
+\end{axis}
+\end{tikzpicture}
+\end{document}

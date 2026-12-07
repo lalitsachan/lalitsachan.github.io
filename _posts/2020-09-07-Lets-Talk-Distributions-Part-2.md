@@ -91,7 +91,10 @@ and the variance in this number , number of attempts that it takes people to get
 
 The only parameter this distribution has, is $p$ .
 
-![](/images/geom.png)
+Slide $p$ from high to low.
+
+<div class="distplot" data-dist="geom" data-p="0.5" data-xmax="70"></div>
+
 
 Notice that for low success scenarios , probability of early success is low , and the chance of getting success later, extends much farther in comparison to high success rate scenarios. Variance is also low for high success scenarios .
 
@@ -335,7 +338,10 @@ $$
 
 #### what does it look like
 
-![](/images/nbinom.png)
+Change the number of successes $r$ and the success rate $p$. The plot counts failures before the $r^{th}$ success.
+
+<div class="distplot" data-dist="nbinom" data-r="3" data-p="0.1" data-xmax="80"></div>
+
 
 
 

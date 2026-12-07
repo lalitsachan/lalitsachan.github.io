@@ -575,3 +575,27 @@ mjx-container[display="true"] {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* Interactive distribution plots (public/js/distplot.js) */
+.distplot { margin: 1.5rem 0; padding: 1rem 1rem .6rem; border: 1px solid #e5e5e5; border-radius: 6px; background: #fcfcfc; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: .9rem; color: #313131; }
+.distplot-controls { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+.distplot-param { display: flex; align-items: center; gap: .5rem; flex: 1 1 14rem; margin: 0; }
+.distplot-name { font-style: italic; font-family: "PT Serif", Georgia, serif; min-width: 1.2rem; }
+.distplot-param input[type=range] { flex: 1; accent-color: #2A7AB0; }
+.distplot-param output { min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+.distplot-interval { margin-top: .5rem; }
+.distplot-interval input { width: 5.5rem; padding: .1rem .3rem; font: inherit; border: 1px solid #ccc; border-radius: 3px; }
+.distplot-result { color: #D1495B; }
+.distplot-svg { display: block; width: 100%; height: auto; margin-top: .4rem; }
+.distplot-stats, .distplot-hover { color: #717171; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.distplot-hover { min-height: 1.3em; }
+.dp-grid { stroke: #ececec; }
+.dp-axis { stroke: #9a9a9a; }
+.dp-tick { font-size: 12px; fill: #555; }
+.dp-label { font-size: 13px; fill: #555; }
+.dp-title { font-size: 14px; fill: #313131; font-family: "PT Serif", Georgia, serif; }
+.dp-bar { fill: #2A7AB0; opacity: .85; }
+.dp-bar:hover { opacity: 1; }
+.dp-bar.dp-in { fill: #D1495B; }
+.dp-curve { fill: none; stroke: #2A7AB0; stroke-width: 2.5; }
+.dp-shade { fill: #D1495B; opacity: .3; }
