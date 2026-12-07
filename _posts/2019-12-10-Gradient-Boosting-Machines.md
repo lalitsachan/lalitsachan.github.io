@@ -99,6 +99,7 @@ For regression , considering sum of squared errors as cost function [ this can b
 $$C = (y_i -F_t)^{2}$$
 
 `We are not writing Xi explicitly anymore to keep things simpler`
+
 $$
 \begin{align}
 f_{t+1} &\rightarrow -\eta \frac{\delta C}{\delta F_t} 
@@ -112,7 +113,7 @@ If you realise, $(y_i - F_t)$ is nothing but error of the model so far . An exam
 
 | target for $f_1$ = $y_i$ | Predictions of $f_1$ | target for $f_2$ = $\eta(y_i - f_1)$ | Predictions of $f_2$ | Target for $f_3$ = $\eta(y_i -f_1-f_2)$ |
 | ------------------------ | -------------------- | ------------------------------------ | -------------------- | --------------------------------------- |
-| $y_1$                    | $a_1$                | $\eta(y_1-a_1)$                      | $b_1$                | $\\\eta(y_1-a_1-b_1)$                   |
+| $y_1$                    | $a_1$                | $\eta(y_1-a_1)$                      | $b_1$                | $\eta(y_1-a_1-b_1)$                     |
 | $y_2$                    | $a_2$                | $\eta(y_2-a_2)$                      | $b_2$                | $\eta(y_2-a_2-b_2)$                     |
 | $y_3$                    | $a_3$                | $\eta(y_3-a_3)$                      | $b_3$                | $\eta(y_3-a_3-b_3)$                     |
 
@@ -125,6 +126,7 @@ It's pretty intuitive and hence clear for regression that subsequent models that
 Unfortunate and wrong extrapolation of the same idea that people end up taking, is that, in GBM for classification; individual models will be classificiation models. Which actually is not the case. [and is at the root of why I am writing this ]
 
 Lets start with cost for binary classification in terms of $F_t$ [We'll be using expressions from Anchor Point 3 to progress things here]
+
 $$
 \begin{align}
 C &= -\Big[ y_i log(p_i)+(1-y_i)log(1-p_i) \Big]
