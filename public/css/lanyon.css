@@ -579,3 +579,6 @@ mjx-container[display="true"] {
 
 /* Figures drawn in TikZ (images/*.svg): centred and readable */
 .post img[src$=".svg"] { display: block; width: 100%; max-width: 34rem; height: auto; margin: 1.5rem auto; }
+
+/* Comments (giscus) */
+.comments { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
