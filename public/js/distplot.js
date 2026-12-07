@@ -119,9 +119,12 @@
     return e;
   }
   function niceStep(span, n) {
-    var raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var raw = span / n;
+    if (!(raw > 1e-12) || !isFinite(raw)) return 1;          // never 0 or NaN: loops below step by this
+    var mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
   }
+  var MAX_BARS = 1500, MAX_TICKS = 40;
   function fmt(x, d) {
     if (x === 0) return "0";
     if (Math.abs(x) < 1e-4) return x.toExponential(2);
@@ -149,7 +152,7 @@
       s.addEventListener("input", function () {
         v[name] = +(+s.value).toFixed(decimals(spec[2]));
         out.textContent = v[name];
-        draw();
+        schedule();
       });
       sliders[name] = s;
     });
@@ -164,7 +167,7 @@
       to = h("input", null, ib); to.type = "number"; to.value = root.dataset.to || 0;
       var res = h("strong", "distplot-result", ib);
       if (D.continuous) { from.step = to.step = "any"; }
-      [from, to].forEach(function (i) { i.addEventListener("input", draw); });
+      [from, to].forEach(function (i) { i.addEventListener("input", schedule); });
     }
 
     var W = 640, H = 300, m = { l: 52, r: 14, t: 30, b: 46 };
@@ -172,7 +175,7 @@
       "font-family": "'PT Sans', Helvetica, Arial, sans-serif" }, root);
     svg.style.display = "block"; svg.style.width = "100%"; svg.style.height = "auto";
     var stats = h("div", "distplot-stats", root);
-    var hover = h("div", "distplot-hover", root, " ");
+    var hover = h("div", "distplot-hover", root, "\u00a0");
 
     function draw() {
       // draw at the real width so text stays legible on phones
@@ -180,8 +183,15 @@
       H = Math.round(Math.min(300, Math.max(230, W * 0.55)));
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      var r = D.range(v), xmax = root.dataset.xmax ? +root.dataset.xmax : r[1], xmin = root.dataset.xmin ? +root.dataset.xmin : r[0];
+      var r = D.range(v), xmin = r[0], xmax = r[1];
+      // a fixed axis (data-xmin/xmax) is kept only while it still shows almost all of the probability
+      var fx0 = root.dataset.xmin ? +root.dataset.xmin : xmin, fx1 = root.dataset.xmax ? +root.dataset.xmax : xmax;
+      if (root.dataset.xmin || root.dataset.xmax) {
+        if (massIn(Math.max(fx0, xmin), Math.min(fx1, xmax)) > 0.99) { xmin = fx0; xmax = fx1; }
+      }
+      if (!D.continuous) xmax = Math.min(xmax, xmin + MAX_BARS);
       var a = hasInt ? +from.value : NaN, b = hasInt ? +to.value : NaN, pts = [], ymax = 0;
+      if (!isFinite(a)) a = 0; if (!isFinite(b)) b = 0;
       if (D.continuous) {
         for (var i = 0; i <= 300; i++) {
           var t = xmin + (xmax - xmin) * i / 300; pts.push([t, D.pdf(t, v)]);
@@ -190,7 +200,7 @@
         for (var k = xmin; k <= xmax; k++) pts.push([k, D.pmf(k, v)]);
       }
       pts.forEach(function (p) { if (p[1] > ymax) ymax = p[1]; });
-      ymax = ymax * 1.08 || 1;
+      ymax = ymax > 1e-12 ? ymax * 1.08 : 1;
       var lo = D.continuous ? xmin : xmin - 0.6, hi = D.continuous ? xmax : xmax + 0.6;
       function X(x) { return m.l + (x - lo) / (hi - lo) * (W - m.l - m.r); }
       function Y(y) { return H - m.b - y / ymax * (H - m.t - m.b); }
@@ -198,13 +208,13 @@
       // grid + axes
       var ys = niceStep(ymax, 4), xs = Math.max(D.continuous ? 0 : 1, niceStep(hi - lo, W < 480 ? 5 : 8));
       var widest = 1;   // room for the longest y tick label, so it never meets the axis title
-      for (var yy = 0; yy <= ymax + 1e-12; yy += ys) widest = Math.max(widest, fmt(yy, decimals(ys) + 1).length);
+      for (var yy = 0, c0 = 0; yy <= ymax + 1e-12 && c0++ < MAX_TICKS; yy += ys) widest = Math.max(widest, fmt(yy, decimals(ys) + 1).length);
       m.l = 34 + widest * 7;
-      for (var y = 0; y <= ymax + 1e-12; y += ys) {
+      for (var y = 0, c1 = 0; y <= ymax + 1e-12 && c1++ < MAX_TICKS; y += ys) {
         el("line", { x1: m.l, x2: W - m.r, y1: Y(y), y2: Y(y), class: "dp-grid" }, svg);
         el("text", { x: m.l - 8, y: Y(y) + 4, class: "dp-tick", "text-anchor": "end" }, svg).textContent = fmt(y, decimals(ys) + 1);
       }
-      for (var x = Math.ceil(lo / xs) * xs; x <= hi; x += xs) {
+      for (var x = Math.ceil(lo / xs) * xs, c2 = 0; x <= hi && c2++ < MAX_TICKS; x += xs) {
         el("line", { x1: X(x), x2: X(x), y1: H - m.b, y2: H - m.b + 5, class: "dp-axis" }, svg);
         el("text", { x: X(x), y: H - m.b + 19, class: "dp-tick", "text-anchor": "middle" }, svg).textContent = fmt(x, decimals(xs));
       }
@@ -225,9 +235,8 @@
       } else {
         var bw = Math.max(1, Math.min(40, (W - m.l - m.r) / (hi - lo) * 0.7));
         pts.forEach(function (p) {
-          var rct = el("rect", { x: X(p[0]) - bw / 2, y: Y(p[1]), width: bw, height: Math.max(0, Y(0) - Y(p[1])),
-            class: inside(p[0]) ? "dp-bar dp-in" : "dp-bar" }, svg);
-          rct.addEventListener("mouseenter", function () { hover.textContent = "P(X = " + p[0] + ") = " + fmt(p[1], 6); });
+          el("rect", { x: X(p[0]) - bw / 2, y: Y(p[1]), width: bw, height: Math.max(0, Y(0) - Y(p[1])),
+            "data-k": p[0], "data-p": p[1], "class": inside(p[0]) ? "dp-bar dp-in" : "dp-bar" }, svg);
         });
       }
 
@@ -237,18 +246,35 @@
         var pr;
         if (D.continuous) pr = Math.abs(D.cdf(Math.max(a, b), v) - D.cdf(Math.min(a, b), v));
         else {
-          pr = 0;
-          for (var q = Math.ceil(Math.min(a, b)); q <= Math.floor(Math.max(a, b)); q++) pr += D.pmf(q, v);
+          pr = massIn(Math.min(a, b), Math.max(a, b));
         }
         res.textContent = ") = " + fmt(pr, 4);
       }
     }
-    svg.addEventListener("mouseleave", function () { hover.textContent = " "; });
+    // exact probability of [lo, hi]; discrete sums are clipped to where the mass actually is
+    function massIn(lo, hi) {
+      if (D.continuous) return Math.max(0, D.cdf(hi, v) - D.cdf(lo, v));
+      var r = D.range(v), k0 = Math.max(Math.ceil(lo), r[0]), k1 = Math.min(Math.floor(hi), r[1] + 50), t = 0;
+      for (var q = k0; q <= k1 && q - k0 < 200000; q++) t += D.pmf(q, v);
+      return t;
+    }
+    var pending = false;          // at most one redraw per frame, however fast the slider moves
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      (window.requestAnimationFrame || setTimeout)(function () { pending = false; draw(); });
+    }
+    svg.addEventListener("mousemove", function (e) {   // one listener for every bar
+      var t = e.target;
+      if (t && t.getAttribute && t.getAttribute("data-k") !== null)
+        hover.textContent = "P(X = " + t.getAttribute("data-k") + ") = " + fmt(+t.getAttribute("data-p"), 6);
+    });
+    svg.addEventListener("mouseleave", function () { hover.textContent = "\u00a0"; });
     draw();
     var lastW = Math.round(svg.getBoundingClientRect().width);
     function refit() {
       var w = Math.round(svg.getBoundingClientRect().width);
-      if (w && w !== lastW) { lastW = w; draw(); }
+      if (w && w !== lastW) { lastW = w; schedule(); }
     }
     if (window.ResizeObserver) new ResizeObserver(refit).observe(root);
     window.addEventListener("resize", refit);
