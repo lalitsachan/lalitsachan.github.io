@@ -4,7 +4,8 @@
  *   <div class="distplot" data-dist="binom" data-n="100" data-p="0.1"></div>
  * Optional: data-from / data-to shade an interval and print its exact probability,
  *           data-xmin / data-xmax fix the x axis, data-<param>-max widens a slider.
- * Families: bernoulli(p), binom(n,p), poisson(lambda), geom(p), nbinom(r,p), exp(lambda).
+ * Families: bernoulli(p), binom(n,p), poisson(lambda), geom(p), nbinom(r,p),
+ *           hyper(total N, good M, sample n), exp(lambda).
  * No libraries; every number is computed exactly from the pmf/pdf (no simulation).
  */
 (function () {
@@ -45,7 +46,7 @@
       xlabel: "number of successes, x"
     },
     poisson: {
-      title: function (v) { return "Poisson(λ = " + v.lambda + ")"; },
+      title: function (v) { return "Poisson(\u03bb = " + v.lambda + ")"; },
       params: { lambda: [0.5, 150, 0.5, 5] },
       pmf: function (x, v) { return x < 0 ? 0 : Math.exp(x * Math.log(v.lambda) - v.lambda - lgamma(x + 1)); },
       range: function (v) { return [0, Math.ceil(v.lambda + 6 * Math.sqrt(v.lambda) + 5)]; },
@@ -75,9 +76,35 @@
       variance: function (v) { return v.r * (1 - v.p) / (v.p * v.p); },
       xlabel: "failures before the r-th success, y"
     },
+    hyper: {   // sliders: total N, successes M, sample n (M and n are capped at N)
+      labels: { total: "N", good: "M", sample: "n" },
+      fix: function (v) { v.good = Math.min(v.good, v.total); v.sample = Math.min(v.sample, v.total); },
+      title: function (v) { return "Hypergeometric(N = " + v.total + ", M = " + v.good + ", n = " + v.sample + ")"; },
+      params: { total: [2, 500, 1, 50], good: [0, 500, 1, 20], sample: [1, 500, 1, 20] },
+      pmf: function (x, v) {
+        if (x < Math.max(0, v.sample - (v.total - v.good)) || x > Math.min(v.sample, v.good)) return 0;
+        return Math.exp(lchoose(v.good, x) + lchoose(v.total - v.good, v.sample - x) - lchoose(v.total, v.sample));
+      },
+      range: function (v) {
+        var lo = Math.max(0, v.sample - (v.total - v.good)), hi = Math.min(v.sample, v.good);
+        var mu = DISTS.hyper.mean(v), sd = Math.sqrt(DISTS.hyper.variance(v));
+        return [Math.max(lo, Math.floor(mu - 6 * sd - 2)), Math.min(hi, Math.ceil(mu + 6 * sd + 2))];
+      },
+      mean: function (v) { return v.sample * v.good / v.total; },
+      variance: function (v) {
+        var q = v.good / v.total;
+        return v.total > 1 ? v.sample * q * (1 - q) * (v.total - v.sample) / (v.total - 1) : 0;
+      },
+      compare: {   // the same draws made with replacement
+        label: "red dots: Binomial(n, p = M/N), i.e. drawing with replacement",
+        pmf: function (x, v) { return DISTS.binom.pmf(x, { n: v.sample, p: v.good / v.total }); },
+        variance: function (v) { var q = v.good / v.total; return v.sample * q * (1 - q); }
+      },
+      xlabel: "successes in the sample, x"
+    },
     exp: {
       continuous: true,
-      title: function (v) { return "Exponential(λ = " + v.lambda + ")"; },
+      title: function (v) { return "Exponential(\u03bb = " + v.lambda + ")"; },
       params: { lambda: [0.05, 10, 0.05, 1] },
       pdf: function (t, v) { return t < 0 ? 0 : v.lambda * Math.exp(-v.lambda * t); },
       cdf: function (t, v) { return t <= 0 ? 0 : 1 - Math.exp(-v.lambda * t); },
@@ -99,6 +126,8 @@
     "dp-bar": { fill: "#2A7AB0", "fill-opacity": 0.85 },
     "dp-in": { fill: "#D1495B", "fill-opacity": 0.9 },
     "dp-curve": { fill: "none", stroke: "#2A7AB0", "stroke-width": 2.5 },
+    "dp-cmp": { fill: "#D1495B", stroke: "#fff", "stroke-width": 1 },
+    "dp-legend": { "font-size": 12, fill: "#D1495B" },
     "dp-shade": { fill: "#D1495B", "fill-opacity": 0.3, stroke: "none" }
   };
   var NS = "http://www.w3.org/2000/svg";
@@ -136,7 +165,7 @@
   function build(root) {
     var D = DISTS[root.dataset.dist];
     if (!D) return;
-    var v = {}, sliders = {};
+    var v = {}, sliders = {}, outs = {};
     var box = h("div", "distplot-controls", root);
     Object.keys(D.params).forEach(function (name) {
       var spec = D.params[name].slice(), init = parseFloat(root.dataset[name]);
@@ -145,7 +174,7 @@
       if (!isNaN(mx)) spec[1] = mx; else if (spec[3] > spec[1]) spec[1] = spec[3] * 2;
       v[name] = spec[3];
       var lab = h("label", "distplot-param", box);
-      h("span", "distplot-name", lab, name === "lambda" ? "λ" : name);
+      h("span", "distplot-name", lab, name === "lambda" ? "\u03bb" : (D.labels && D.labels[name]) || name);
       var s = h("input", null, lab);
       s.type = "range"; s.min = spec[0]; s.max = spec[1]; s.step = spec[2]; s.value = spec[3];
       var out = h("output", null, lab, String(spec[3]));
@@ -154,7 +183,7 @@
         out.textContent = v[name];
         schedule();
       });
-      sliders[name] = s;
+      sliders[name] = s; outs[name] = out;
     });
 
     var hasInt = root.dataset.from !== undefined || root.dataset.to !== undefined;
@@ -163,7 +192,7 @@
       var ib = h("div", "distplot-interval", root);
       h("span", null, ib, "P(");
       from = h("input", null, ib); from.type = "number"; from.value = root.dataset.from || 0;
-      h("span", null, ib, D.continuous ? " < " + (D.continuous ? "T" : "X") + " < " : " ≤ X ≤ ");
+      h("span", null, ib, D.continuous ? " < " + (D.continuous ? "T" : "X") + " < " : " \u2264 X \u2264 ");
       to = h("input", null, ib); to.type = "number"; to.value = root.dataset.to || 0;
       var res = h("strong", "distplot-result", ib);
       if (D.continuous) { from.step = to.step = "any"; }
@@ -179,6 +208,7 @@
 
     function draw() {
       // draw at the real width so text stays legible on phones
+      if (D.fix) { D.fix(v); for (var nm in outs) outs[nm].textContent = v[nm]; }
       W = Math.max(280, Math.round(svg.getBoundingClientRect().width || root.clientWidth || 640));
       H = Math.round(Math.min(300, Math.max(230, W * 0.55)));
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -199,7 +229,8 @@
       } else {
         for (var k = xmin; k <= xmax; k++) pts.push([k, D.pmf(k, v)]);
       }
-      pts.forEach(function (p) { if (p[1] > ymax) ymax = p[1]; });
+      if (D.compare) pts.forEach(function (p) { p[2] = D.compare.pmf(p[0], v); });
+      pts.forEach(function (p) { ymax = Math.max(ymax, p[1], p[2] || 0); });
       ymax = ymax > 1e-12 ? ymax * 1.08 : 1;
       var lo = D.continuous ? xmin : xmin - 0.6, hi = D.continuous ? xmax : xmax + 0.6;
       function X(x) { return m.l + (x - lo) / (hi - lo) * (W - m.l - m.r); }
@@ -238,10 +269,17 @@
           el("rect", { x: X(p[0]) - bw / 2, y: Y(p[1]), width: bw, height: Math.max(0, Y(0) - Y(p[1])),
             "data-k": p[0], "data-p": p[1], "class": inside(p[0]) ? "dp-bar dp-in" : "dp-bar" }, svg);
         });
+        if (D.compare) {
+          pts.forEach(function (p) {
+            if (p[2] > 1e-6) el("circle", { cx: X(p[0]), cy: Y(p[2]), r: Math.max(2, Math.min(4.5, bw / 3)), "class": "dp-cmp" }, svg);
+          });
+        }
       }
 
       var mu = D.mean(v), va = D.variance(v);
       stats.textContent = "mean = " + fmt(mu, 3) + "    variance = " + fmt(va, 3) + "    sd = " + fmt(Math.sqrt(va), 3);
+      if (D.compare) stats.textContent += "\n" + D.compare.label + "\nbinomial variance = " + fmt(D.compare.variance(v), 3) +
+        "    correction (N\u2212n)/(N\u22121) = " + fmt(v.total > 1 ? (v.total - v.sample) / (v.total - 1) : 0, 3);
       if (hasInt) {
         var pr;
         if (D.continuous) pr = Math.abs(D.cdf(Math.max(a, b), v) - D.cdf(Math.min(a, b), v));

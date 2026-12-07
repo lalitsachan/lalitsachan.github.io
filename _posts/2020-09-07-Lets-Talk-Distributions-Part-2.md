@@ -196,7 +196,29 @@ This again is close to $npq$ ; which was the variance of binomial distribution .
 
 Another way to differentiate between binomial distribution and hypergeometric distribution is to look at hypergeometric distribution as the result of sampling without replacement and binomial distribution to be sampling with replacement [letting go of the constraints on population size].
 
-I am skipping the `what does it look like` section here as the visuals are mostly going to be like binomial distribution.
+#### what does it look like
+
+The bars below are the hypergeometric probabilities. The red dots are a binomial distribution with the same $n$ and $p=\frac{M}{N}$, which is what you would get if every person picked was put back before the next pick.
+
+It starts with a small population: $N=50$ people of whom $M=20$ are successes, and we pick $n=20$ of them. Picking 20 out of 50 without putting anyone back uses up a big chunk of the population, so extreme samples become harder to get and the bars are visibly narrower than the dots. The variance is $2.94$ against the binomial's $4.8$, which is exactly the correction factor $\frac{N-n}{N-1}=\frac{30}{49}\approx0.61$ at work.
+
+Now drag $N$ up [and $M$ with it, if you want to keep $p$ the same]. Once the sample is a small fraction of the population, taking someone out hardly changes the odds for the next pick, the correction factor goes to 1, and the bars and the dots become the same distribution. Drag $n$ up to $N$ and the opposite happens: you have picked everybody, there is nothing random left, and the variance is 0.
+
+<div class="distplot" data-dist="hyper" data-total="50" data-good="20" data-sample="20"></div>
+
+Back to the doctors we started with: $N=10000$ residents, $M=200$ doctors, a sample of $n=100$.
+
+* expected number of doctors in the sample $=n\frac{M}{N}=100\times\frac{200}{10000}=2$
+* probability that exactly 10 of them are doctors
+
+$$
+P(X=10)=\frac{\binom{200}{10}\binom{9800}{90}}{\binom{10000}{100}}\approx 0.000025
+$$
+
+Ten doctors is five times what you'd expect, and it would happen in about 1 sample out of 40,000. The binomial answer is $0.000029$, close but not the same: the sample is only 1% of the city, so the correction factor is $\frac{9900}{9999}\approx0.99$. Change the interval below to see other questions, like the chance of getting at least one doctor [about $0.87$].
+
+<div class="distplot" data-dist="hyper" data-total="10000" data-good="200" data-sample="100" data-total-max="10000" data-good-max="2000" data-sample-max="1000" data-from="10" data-to="10"></div>
+
 
 ## Negative Binomial Distribution
 
