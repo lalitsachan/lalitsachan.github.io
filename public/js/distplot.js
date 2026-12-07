@@ -88,9 +88,25 @@
   };
 
   // ---- helpers -----------------------------------------------------------
+  // Styles live here, not in the site CSS, so a stale cached stylesheet can't break the plots.
+  var CSS = ".distplot { margin: 1.5rem 0; padding: 1rem 1rem .6rem; border: 1px solid #e5e5e5; border-radius: 6px; background: #fcfcfc; font-family: 'PT Sans', Helvetica, Arial, sans-serif; font-size: .9rem; color: #313131; }\n.distplot-controls { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }\n.distplot-param { display: flex; align-items: center; gap: .5rem; flex: 1 1 14rem; margin: 0; }\n.distplot-name { font-style: italic; font-family: 'PT Serif', Georgia, serif; min-width: 1.2rem; }\n.distplot-param input[type=range] { flex: 1; accent-color: #2A7AB0; }\n.distplot-param output { min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }\n.distplot-interval { margin-top: .5rem; }\n.distplot-interval input { width: 5.5rem; padding: .1rem .3rem; font: inherit; border: 1px solid #ccc; border-radius: 3px; }\n.distplot-result { color: #D1495B; }\n.distplot-svg { display: block; width: 100%; height: auto; margin-top: .4rem; }\n.distplot-stats, .distplot-hover { color: #717171; white-space: pre-wrap; font-variant-numeric: tabular-nums; }\n.distplot-hover { min-height: 1.3em; }";
+  var LOOK = {   // SVG presentation attributes per class
+    "dp-grid": { stroke: "#ececec" },
+    "dp-axis": { stroke: "#9a9a9a" },
+    "dp-tick": { "font-size": 12, fill: "#555" },
+    "dp-label": { "font-size": 13, fill: "#555" },
+    "dp-title": { "font-size": 14, fill: "#313131", "font-family": "'PT Serif', Georgia, serif" },
+    "dp-bar": { fill: "#2A7AB0", "fill-opacity": 0.85 },
+    "dp-in": { fill: "#D1495B", "fill-opacity": 0.9 },
+    "dp-curve": { fill: "none", stroke: "#2A7AB0", "stroke-width": 2.5 },
+    "dp-shade": { fill: "#D1495B", "fill-opacity": 0.3, stroke: "none" }
+  };
   var NS = "http://www.w3.org/2000/svg";
   function el(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
+    (attrs["class"] || "").split(" ").forEach(function (c) {
+      var look = LOOK[c]; for (var k in look) e.setAttribute(k, look[k]);
+    });
     for (var k in attrs) e.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(e);
     return e;
@@ -152,13 +168,15 @@
     }
 
     var W = 640, H = 300, m = { l: 52, r: 14, t: 30, b: 46 };
-    var svg = el("svg", { class: "distplot-svg", role: "img" }, root);
+    var svg = el("svg", { "class": "distplot-svg", role: "img", width: "100%",
+      "font-family": "'PT Sans', Helvetica, Arial, sans-serif" }, root);
+    svg.style.display = "block"; svg.style.width = "100%"; svg.style.height = "auto";
     var stats = h("div", "distplot-stats", root);
     var hover = h("div", "distplot-hover", root, " ");
 
     function draw() {
       // draw at the real width so text stays legible on phones
-      W = Math.max(300, Math.round(svg.getBoundingClientRect().width || 640));
+      W = Math.max(280, Math.round(svg.getBoundingClientRect().width || root.clientWidth || 640));
       H = Math.round(Math.min(300, Math.max(230, W * 0.55)));
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
       while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -179,6 +197,9 @@
 
       // grid + axes
       var ys = niceStep(ymax, 4), xs = Math.max(D.continuous ? 0 : 1, niceStep(hi - lo, W < 480 ? 5 : 8));
+      var widest = 1;   // room for the longest y tick label, so it never meets the axis title
+      for (var yy = 0; yy <= ymax + 1e-12; yy += ys) widest = Math.max(widest, fmt(yy, decimals(ys) + 1).length);
+      m.l = 34 + widest * 7;
       for (var y = 0; y <= ymax + 1e-12; y += ys) {
         el("line", { x1: m.l, x2: W - m.r, y1: Y(y), y2: Y(y), class: "dp-grid" }, svg);
         el("text", { x: m.l - 8, y: Y(y) + 4, class: "dp-tick", "text-anchor": "end" }, svg).textContent = fmt(y, decimals(ys) + 1);
@@ -224,13 +245,20 @@
     }
     svg.addEventListener("mouseleave", function () { hover.textContent = " "; });
     draw();
-    var lastW = 0;
-    window.addEventListener("resize", function () {
+    var lastW = Math.round(svg.getBoundingClientRect().width);
+    function refit() {
       var w = Math.round(svg.getBoundingClientRect().width);
       if (w && w !== lastW) { lastW = w; draw(); }
-    });
+    }
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(root);
+    window.addEventListener("resize", refit);
+    window.addEventListener("load", refit);
   }
 
-  function init() { Array.prototype.forEach.call(document.querySelectorAll(".distplot"), build); }
+  function init() {
+    if (!document.getElementById("distplot-css")) {
+      var st = document.createElement("style"); st.id = "distplot-css"; st.textContent = CSS;
+      document.head.appendChild(st);
+    } Array.prototype.forEach.call(document.querySelectorAll(".distplot"), build); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
