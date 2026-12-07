@@ -568,3 +568,10 @@ mjx-container[display="true"] {
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* Wide tables scroll sideways on small screens */
+.post table, .page table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
